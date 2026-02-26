@@ -1,0 +1,29 @@
+concept,legacy_net47,modern_stack,notes
+Entry Point,Global.asax Application_Start,Program.cs,All startup wiring in one file
+Configuration,Web.config XML,appsettings.json + env vars,Env vars override for prod
+URL Routing,App_Start/RouteConfig.cs,app.UseRouting() in Program.cs,Attribute routing preferred
+JS/CSS Bundling,App_Start/BundleConfig.cs,Angular CLI + Webpack,MFEs handle their own assets
+Global Filters,App_Start/FilterConfig.cs,Middleware pipeline,UseAuthentication/UseAuthorization
+Controller Base,Controller (returns View),FastEndpoints Endpoint<TRequest TResponse>,One class per route — REPR pattern replaces ControllerBase
+Action Method,[HttpGet/Post/Put/Delete] methods on Controller,HandleAsync() in individual Endpoint class,One MVC action maps to one FastEndpoints class
+Route Definition,[Route] + [HttpGet] attributes on controller/action,Configure() method with Get()/Post()/Put()/Delete(),Routing defined inside each endpoint class
+Request Binding,Action parameters + model binding,TRequest DTO auto-bound from route/body/query,FastEndpoints handles all binding automatically
+Response,return Ok() / return NotFound() etc.,await SendOkAsync() / await SendNotFoundAsync(),Built-in Send helpers replace IActionResult returns
+Validation,DataAnnotations or manual in action,Validator<TRequest> class (FluentValidation),Auto-discovered and runs before HandleAsync
+Auth per endpoint,[Authorize] attribute on action,Roles() / Claims() / AllowAnonymous() in Configure(),Configured inside endpoint not via attributes
+View Engine,Razor .cshtml,Angular Components .ts/.html,Completely separate frontend project
+Model Binding,ViewBag/ViewData/TempData,DTOs + Component Input/Output,Strongly typed contracts
+CSS Framework,Bootstrap via BundleConfig,Bootstrap 5 via npm + styles.scss,Shared via Module Federation shared config
+JavaScript,jQuery,Angular + RxJS,Reactive patterns replace jQuery DOM manipulation
+Auth,Forms Authentication / Windows Auth,JWT Bearer + OAuth2,Token in memory not localStorage
+ORM,Entity Framework 6,EF Core (per-service context),Lazy loading opt-in in EF Core
+DB Config,Connection string in Web.config,ConnectionStrings in appsettings.json,Override via env vars
+DI Container,Unity / Autofac (3rd party),Built-in .NET Core DI,No extra package needed
+CORS,Web.config / custom handler,API Gateway handles once,Individual services don't need CORS
+Logging,log4net / NLog,Serilog → App Insights / Splunk,Structured logging with service context
+Migration CLI,Package Manager Console,dotnet ef CLI (cross-platform),Works in any terminal/OS
+Hosting,IIS on Windows,Docker / AKS / Azure App Service,Cross-platform deployment
+Master Page,Views/Shared/_Layout.cshtml,Angular Shell app.component.html,Shell hosts router-outlet for MFEs
+Partial Views,@Html.Partial("_Card"),Angular Components with @Input,Reusable components with typed props
+API Response,return View(model),return Ok(dto),JSON only — Angular handles rendering
+NuGet Config,packages.config,.csproj PackageReference,Modern SDK-style project format

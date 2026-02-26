@@ -1,0 +1,198 @@
+services:
+
+  # ── Infrastructure ──────────────────────────────────────────────────────────
+  sql-server:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: eshop-sql
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    networks:
+      - eshop-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -Q 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  seq:
+    image: datalust/seq:latest
+    container_name: eshop-seq
+    environment:
+      ACCEPT_EULA: "Y"
+    ports:
+      - "5341:80"
+    volumes:
+      - seq-data:/data
+    networks:
+      - eshop-network
+
+  # ── Microservices ───────────────────────────────────────────────────────────
+  catalog-service:
+    build:
+      context: .
+      dockerfile: CatalogService/Dockerfile
+    container_name: eshop-catalog
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__CatalogDb: "Server=sql-server,1433;Database=CatalogDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5001:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: CartService/Dockerfile
+    container_name: eshop-cart
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__CartDb: "Server=sql-server,1433;Database=CartDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5002:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: .
+      dockerfile: OrderService/Dockerfile
+    container_name: eshop-order
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__OrderDb: "Server=sql-server,1433;Database=OrderDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5003:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: IdentityService/Dockerfile
+    container_name: eshop-identity
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__IdentityDb: "Server=sql-server,1433;Database=IdentityDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5004:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: PaymentService/Dockerfile
+    container_name: eshop-payment
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__PaymentDb: "Server=sql-server,1433;Database=PaymentDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5005:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  settings-service:
+    build:
+      context: .
+      dockerfile: SettingsService/Dockerfile
+    container_name: eshop-settings
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__SettingsDb: "Server=sql-server,1433;Database=SettingsDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+    ports:
+      - "5006:8080"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ApiGateway/Dockerfile
+    container_name: eshop-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "eshop-identity"
+      Jwt__Audience: "eshop-clients"
+      Seq__ServerUrl: "http://seq:80"
+      Cors__AllowedOrigins__0: "http://localhost:4200"
+    ports:
+      - "5000:8080"
+    depends_on:
+      - catalog-service
+      - cart-service
+      - order-service
+      - identity-service
+      - payment-service
+      - settings-service
+    networks:
+      - eshop-network
+    restart: unless-stopped
+
+volumes:
+  sql-data:
+  seq-data:
+
+networks:
+  eshop-network:
+    driver: bridge
